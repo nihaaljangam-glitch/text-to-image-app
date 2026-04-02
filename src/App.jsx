@@ -28,7 +28,7 @@ function App() {
     try {
       if (mode === 'image') {
         const response = await fetch(
-          "https://router.huggingface.co/hf-inference/models/black-forest-labs/FLUX.1-schnell",
+          "https://router.huggingface.co/hf-inference/models/stabilityai/stable-diffusion-xl-base-1.0",
           {
             headers: {
               Authorization: `Bearer ${import.meta.env.VITE_HUGGING_FACE_TOKEN}`,
@@ -41,7 +41,14 @@ function App() {
         
         if (!response.ok) {
           const errorText = await response.text();
-          throw new Error(errorText || "Failed to generate image");
+          let errorMessage = errorText || "Failed to generate image";
+          try {
+            const parsed = JSON.parse(errorText);
+            if (parsed.error) errorMessage = Array.isArray(parsed.error) ? parsed.error.join(', ') : parsed.error;
+          } catch (e) {
+            // Keep raw text
+          }
+          throw new Error(errorMessage);
         }
         
         const blob = await response.blob();
@@ -65,7 +72,14 @@ function App() {
         
         if (!response.ok) {
           const errorText = await response.text();
-          throw new Error(errorText || "Failed to generate text");
+          let errorMessage = errorText || "Failed to generate text";
+          try {
+            const parsed = JSON.parse(errorText);
+            if (parsed.error) errorMessage = Array.isArray(parsed.error) ? parsed.error.join(', ') : parsed.error;
+          } catch (e) {
+            // Keep raw text
+          }
+          throw new Error(errorMessage);
         }
         
         const data = await response.json();
@@ -74,7 +88,7 @@ function App() {
       }
     } catch (error) {
       console.error(`Error generating ${mode}:`, error);
-      alert(`Error generating ${mode}. Please try again.`);
+      alert(`Error: ${error.message}`);
       setIsLoading(false);
     }
   };
